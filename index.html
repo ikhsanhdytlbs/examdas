@@ -674,6 +674,11 @@ const PI={power:'<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>',sli
 const pkI=(t,d,fn,x='',acc)=>`<button type="button" class="${acc?Gr:G} !px-3 !py-1.5 !text-[13px] whitespace-nowrap ${x}" onclick="${fn}">${t}</button>`;
 const moreM=(it,lb)=>{it=it.filter(Boolean);return it.length?`<details class="mm"><summary class="${G} !px-3 !py-1.5 !text-[13px] whitespace-nowrap">${lb||'Lainnya'} ▾</summary><div class="mm-b">${it.map(x=>x==='-'?'<hr>':`<button type="button" class="${x[2]||''}" onclick="this.closest('details').open=false;${x[1]}">${x[0]}</button>`).join('')}</div></details>`:''};
 document.addEventListener('click',e=>document.querySelectorAll('details.mm[open]').forEach(d=>{if(!d.contains(e.target))d.open=false}));
+document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.matches||!d.matches('details.mm')||!d.open)return;const b=d.querySelector('.mm-b');if(!b)return;b.style.left=b.style.right=b.style.top=b.style.bottom='';
+ requestAnimationFrame(()=>{const W=document.documentElement.clientWidth,H=window.innerHeight,m=8;let r=b.getBoundingClientRect();
+  if(r.left<m){b.style.right='auto';b.style.left='0px';r=b.getBoundingClientRect();if(r.right>W-m)b.style.left=(-(r.right-(W-m)))+'px'}
+  else if(r.right>W-m)b.style.right=(r.right-(W-m))+'px';
+  r=b.getBoundingClientRect();if(r.bottom>H-m){const sr=d.getBoundingClientRect();if(sr.top-r.height-4>m){b.style.top='auto';b.style.bottom='calc(100% + .25rem)'}}})},true);
 const pkSep='<span class="hidden sm:block w-px h-6 bg-slate-200 mx-0.5"></span>';
 function paketV(){if(PSE&&AD.pkgs.some(x=>x.id===PSE))return pkSetV();PSE=null;
 const chip=(t,c)=>`<span class="${bdg(c||'slate')}">${t}</span>`;
