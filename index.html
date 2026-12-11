@@ -409,7 +409,8 @@ const xBtn=(fn='closeM()')=>`<div class="sticky top-0 z-20 h-0 flex justify-end"
 function modal(h,wide){const had=!!$('#modal').innerHTML;lockS(true);$('#modal').innerHTML=`<div class="mw ${had?'':'mw-a'} fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3"><div class="mi ${wide?'wide ':''}bg-white rounded-xl p-5 w-full max-w-2xl max-h-[90vh] overflow-auto overscroll-contain">${h}</div></div>`;noAC($('#modal'));math($('#modal'))}
 const lockS=on=>{const b=document.body,h=document.documentElement;if(on){if(b.dataset.lk)return;const w=window.innerWidth-h.clientWidth;b.dataset.lk='1';b.style.overflow='hidden';h.style.overflow='hidden';if(w>0)b.style.paddingRight=w+'px'}else if(b.dataset.lk){delete b.dataset.lk;b.style.overflow='';h.style.overflow='';b.style.paddingRight=''}};
 const closeM=()=>{$('#modal').innerHTML='';lockS(false)};
-function ask(msg,cb,ok='Ya'){window._cb=cb;modal(`<p class="mb-4">${msg}</p><div class="flex justify-end gap-2"><button class="${G}" onclick="closeM()">Batal</button><button class="${P}" onclick="closeM();_cb()">${ok}</button></div>`)}
+function ask(msg,cb,ok='Ya',wait=0){window._cb=cb;clearInterval(window._askT);modal(`<p class="mb-4">${msg}</p><div class="flex justify-end gap-2"><button class="${G}" onclick="closeM()">Batal</button><button id="askok" class="${P}" onclick="closeM();_cb()"${wait?' disabled style="opacity:.55;cursor:not-allowed"':''}>${ok}${wait?' ('+wait+')':''}</button></div>`);
+  if(wait){let n=wait;window._askT=setInterval(()=>{const b=document.getElementById('askok');if(!b){clearInterval(window._askT);return}n--;if(n<=0){clearInterval(window._askT);b.disabled=false;b.style.opacity='';b.style.cursor='';b.textContent=ok}else b.textContent=ok+' ('+n+')'},1000)}}
 let TAS='',MM={};
 const taFb=()=>{const d=new Date(),y=d.getFullYear(),a=d.getMonth()>=6?y:y-1;return a+'/'+(a+1)},taNow=()=>(CF&&CF.ta)||taFb(),taCur=()=>TAS||taNow();
 const taTag=a=>{const m=MM[a.u+'|'+a.pkg];a.ta=m&&m.ta?m.ta:(a.ta||taNow());if(m&&m.kelas)a.kelas=m.kelas;return a};
@@ -429,8 +430,10 @@ function render(){if(inR)return;inR=true;try{const ae=document.activeElement,kee
 let WMK='';
 function wmSet(){const on=!!(S&&!staff()&&live()),b=document.body;if(!on){if(WMK){b.classList.remove('wm');b.style.removeProperty('--wm');WMK=''}return}
  const dk=document.documentElement.classList.contains('dk'),k=S.name+'|'+S.u+'|'+dk;if(k===WMK)return;WMK=k;
- const t=String(S.name||'').replace(/[<>&]/g,'')+' · '+String(S.u||'').replace(/[<>&]/g,'');
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="150"><text x="120" y="75" font-family="sans-serif" font-size="14" font-weight="500" fill="${dk?'#e6edf3':'#0f172a'}" fill-opacity="${dk?0.08:0.1}" text-anchor="middle" transform="rotate(-24 120 75)">${t}</text></svg>`;
+ const nm=String(S.name||'').replace(/[<>&]/g,''),us=String(S.u||'').replace(/[<>&]/g,'');let L1=nm,L2='';
+  if(nm.length>16){const md=nm.length/2;let bs=-1;for(let q=0;q<nm.length;q++)if(nm[q]===' '&&(bs<0||Math.abs(q-md)<Math.abs(bs-md)))bs=q;if(bs>0){L1=nm.slice(0,bs);L2=nm.slice(bs+1)}}
+  const ls=[L1,L2,us].filter(Boolean),mx=Math.max(...ls.map(x=>x.length)),fs=Math.max(8,Math.min(12,128/(mx*0.56))),lh=fs*1.3,W=150,H=100,y0=H/2-(ls.length-1)*lh/2+fs*0.35;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><g transform="rotate(-24 ${W/2} ${H/2})" font-family="sans-serif" font-size="${fs.toFixed(1)}" font-weight="500" fill="${dk?'#e6edf3':'#0f172a'}" fill-opacity="${dk?0.08:0.1}" text-anchor="middle">${ls.map((x,q)=>`<text x="${W/2}" y="${(y0+q*lh).toFixed(1)}">${x}</text>`).join('')}</g></svg>`;
  b.style.setProperty('--wm',`url("data:image/svg+xml,${encodeURIComponent(svg)}")`);b.classList.add('wm')}
 /* ---------- TRANSISI HALAMAN (hanya saat pindah halaman, bukan tiap penyegaran data) ---------- */
 const TABO=['rekap','nilai','analisis','paket','soal','akun','set'],PSO=['akses','aman','nilai'];
@@ -1979,7 +1982,7 @@ const setJ=(i,v)=>{const q=cur(),a=fill(q,q.opts.l.length);a[i]=v===''?null:+v;s
 const setTxt=v=>setAns(v.trim()===''?'':v);
 const go=d=>{ix=Math.max(0,Math.min(att().qs.length-1,ix+d));render()};
 const flag=()=>{const id=att().qs[ix].id;att().flags[id]=!att().flags[id];saveSoon();render()};
-function askSubmit(){const a=att(),un=a.qs.filter(x=>!answered(a.ans[x.id])).length,rg=a.qs.filter(x=>a.flags[x.id]).length;ask(`<b>Yakin ingin mengumpulkan jawaban?</b>${un?`<br><span class="text-amber-700">${un} soal belum dijawab.</span>`:''}${rg?`<br><span class="text-amber-700">${rg} soal masih ditandai ragu-ragu.</span>`:''}<br>Setelah dikumpulkan, jawaban tidak bisa diubah.`,submit,'Ya, kumpulkan')}
+function askSubmit(){const a=att(),un=a.qs.filter(x=>!answered(a.ans[x.id])).length,rg=a.qs.filter(x=>a.flags[x.id]).length;ask(`<b>Yakin ingin mengumpulkan jawaban?</b>${un?`<br><span class="text-amber-700">${un} soal belum dijawab.</span>`:''}${rg?`<br><span class="text-amber-700">${rg} soal masih ditandai ragu-ragu.</span>`:''}<br>Setelah dikumpulkan, jawaban tidak bisa diubah.`,submit,'Ya, kumpulkan',3)}
 /* Uji coba: setelah "Kumpulkan" di mode pratinjau, tampilkan jawaban Anda berdampingan dengan kunci agar kesalahan kunci ketahuan sebelum soal dipakai siswa */
 function pvTry(){const A=att().ans,rows=att().qs.map((x,i)=>{const r=AD.qs.find(y=>y.id===x.id)||{},q=Object.assign({},x,{key:r.key}),a=A[x.id],u=q.type==='uraian',ok=u?null:isOk(q,a),st=u?'u':!answered(a)?'k':ok?'b':'s';return{i,q,a,st,w:+(x.w??1)||1}});
  const auto=rows.filter(r=>r.st!=='u'),W=auto.reduce((s,r)=>s+r.w,0),got=auto.filter(r=>r.st==='b').reduce((s,r)=>s+r.w,0),nil=W?Math.round(got/W*1000)/10:0,nb=auto.filter(r=>r.st==='b').length;
