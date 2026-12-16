@@ -1259,6 +1259,7 @@ async function gradeSave(id){const e=$('#gv'+id),s=$('#gs'+id),v=e.value.trim();
  try{await rpc('admin_grade_save',{t:S.token,uname:GR.u,pid:sp,qn:id,pts:p});s.textContent=p===null?'belum dinilai':'tersimpan';s.className='text-xs '+(p===null?'text-slate-500':'text-emerald-700');await load()}catch(er){s.textContent='gagal: '+er.message;s.className='text-xs text-red-600'}}
 
 /* ---------- EKSPOR EXCEL ---------- */
+const loadE=async()=>{if(window.ExcelJS)return;try{await loadS('exceljs.min.js',()=>window.ExcelJS)}catch(e){await loadS('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',()=>window.ExcelJS)}};
 const loadP=async(chk)=>{try{await loadS('pdf-lib.min.js',chk)}catch(e){await loadS('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',chk)}};
 const loadS=(u,chk)=>chk()?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('Pustaka PDF gagal dimuat. Periksa koneksi internet.'));document.head.appendChild(s)});
 async function pdf(){
@@ -1387,42 +1388,173 @@ async function pdfAna(){
  if(!Q.length)return toast('Belum ada soal di paket ini.');
  const items=Q.map((q,i)=>{const r=R[q.id]||{n:0,blank:0,dist:{},wrong:{}};return{q,no:i+1,r,f:qFlags(q,r)}}),FL=items.filter(x=>x.f.length);
  const doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),FB=await doc.embedFont(StandardFonts.HelveticaBold),W=595.28,H=841.89,M=40,CW=W-2*M;
- const T=t=>String(t==null?'':t).replace(/[\u2013\u2014]/g,'-').replace(/[^\x20-\x7E\xA0-\xFF]/g,'?'),C={ink:rgb(.06,.09,.16),mut:rgb(.39,.45,.55),line:rgb(.86,.89,.93),band:rgb(.96,.97,.99),head:rgb(.1,.5,.94),red:rgb(.8,.1,.1),grn:rgb(.04,.5,.3),amb:rgb(.7,.4,.02),wh:rgb(1,1,1)};
+ const T=t=>String(t==null?'':t).replace(/[\u2013\u2014]/g,'-').replace(/[^\x20-\x7E\xA0-\xFF]/g,'?'),C={ink:rgb(.06,.09,.16),mut:rgb(.39,.45,.55),line:rgb(.86,.89,.93),band:rgb(.96,.97,.99),head:rgb(.1,.5,.94),red:rgb(.8,.1,.1),grn:rgb(.04,.5,.3),amb:rgb(.7,.4,.02),wh:rgb(1,1,1),gl:rgb(.87,.96,.91),rl:rgb(.99,.9,.9),al:rgb(.99,.95,.85),tr:rgb(.89,.91,.95),gy:rgb(.66,.7,.77)};
  const fit=(t,f,z,w)=>{t=T(t);if(f.widthOfTextAtSize(t,z)<=w)return t;while(t.length>1&&f.widthOfTextAtSize(t+'...',z)>w)t=t.slice(0,-1);return t+'...'};
  const wrap=(t,f,z,w)=>{const out=[];let cur='';T(t).split(/\s+/).forEach(wd=>{const n=cur?cur+' '+wd:wd;if(f.widthOfTextAtSize(n,z)>w&&cur){out.push(cur);cur=wd}else cur=n});if(cur)out.push(cur);return out};
  const plain=t=>String(sp3(t||'')[1]).replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g,'[rumus]').replace(/\s+/g,' ').trim();
- const TS={pg:'PG',pgk:'PG kompleks',bs:'Benar/Salah',isian:'Isian',jodoh:'Jodoh',uraian:'Uraian'},tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),owner=p.ownername||(AD.ov||[]).find(o=>o.id===sp)?.ownername||S.name;
- const col=[['No',24,'c'],['Soal',178,'l'],['Jenis',54,'l'],['Benar',40,'c'],['Tingkat',44,'c'],['Sebaran jawaban',112,'l'],['Catatan',63,'l']];
+ const TS={pg:'PG',pgk:'PG kompleks',bs:'Benar/Salah',isian:'Isian',jodoh:'Menjodohkan',uraian:'Uraian'},tgl=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),owner=p.ownername||(AD.ov||[]).find(o=>o.id===sp)?.ownername||S.name;
+ const col=[['No',26,'c'],['Soal',216,'l'],['Tingkat kesulitan',82,'c'],['Sebaran jawaban',191,'l']],cx0=[0,26,242,324].map(v=>M+v);
  let pg,y,LGI=null;if(SLG){try{LGI=await doc.embedPng(SLG)}catch(e){}}
  const np=()=>{pg=doc.addPage([W,H]);y=H-M};
- const thead=()=>{pg.drawRectangle({x:M,y:y-18,width:CW,height:18,color:C.head});let x=M;col.forEach(([l,w,a])=>{const tw=FB.widthOfTextAtSize(l,8.5);pg.drawText(l,{x:a==='c'?x+(w-tw)/2:x+5,y:y-12.5,size:8.5,font:FB,color:C.wh});x+=w});y-=18};
+ const thead=()=>{pg.drawRectangle({x:M,y:y-18,width:CW,height:18,color:C.head});let x=M;col.forEach(([l,w,a])=>{const tw=FB.widthOfTextAtSize(l,8.5);pg.drawText(l,{x:a==='c'?x+(w-tw)/2:x+6,y:y-12.5,size:8.5,font:FB,color:C.wh});x+=w});y-=18};
+ const lvOf=a=>a==null?null:a>=.7?'m':a>=.3?'s':'k',LC={m:C.grn,s:C.amb,k:C.red},LL={m:'Mudah',s:'Sedang',k:'Sukar'},LB={m:C.gl,s:C.al,k:C.rl};
  np();
  if(LGI){const z=44,r=Math.min(z/LGI.width,z/LGI.height);pg.drawImage(LGI,{x:W-M-LGI.width*r,y:y-z+4,width:LGI.width*r,height:LGI.height*r})}
  pg.drawText('ANALISIS BUTIR SOAL'+(CF.title?' - '+fit(CF.title,FB,9,300).toUpperCase():''),{x:M,y:y-14,size:9,font:FB,color:C.head});y-=18;
  wrap(p.name,FB,16,CW-60).slice(0,2).forEach(l=>{pg.drawText(l,{x:M,y:y-16,size:16,font:FB,color:C.ink});y-=20});
- wrap([p.subject,kf?'Kelas '+kf:'Semua kelas',owner?'Guru: '+owner:'','Dicetak '+tgl].filter(Boolean).join('  |  '),F,9,CW).forEach(l=>{pg.drawText(l,{x:M,y:y-11,size:9,font:F,color:C.mut});y-=12});y-=8;
+ wrap([p.subject,kf?'Kelas '+kf:'Semua kelas',owner?'Guru: '+owner:'','Tahun ajaran '+taCur(),'Dicetak '+tgl].filter(Boolean).join('  |  '),F,9,CW).forEach(l=>{pg.drawText(l,{x:M,y:y-11,size:9,font:F,color:C.mut});y-=12});y-=8;
  const f1=v=>v==null?'-':String(Math.round(v*10)/10),avg=sc.length?sc.reduce((a,c)=>a+c,0)/sc.length:null,
   tiles=[[String(A.length),'Siswa bernilai'],[f1(avg),'Rata-rata'],[f1(sc.length?Math.max(...sc):null),'Tertinggi'],[f1(sc.length?Math.min(...sc):null),'Terendah'],[String(Q.length),'Jumlah soal'],[String(FL.length),'Perlu diperiksa']],tw=(CW-5*6)/6;
- tiles.forEach(([v,l],i)=>{const x=M+i*(tw+6);pg.drawRectangle({x,y:y-40,width:tw,height:40,color:C.band,borderColor:C.line,borderWidth:.6});const vw=FB.widthOfTextAtSize(v,13);pg.drawText(v,{x:x+(tw-vw)/2,y:y-18,size:13,font:FB,color:C.ink});const lw=F.widthOfTextAtSize(l,7);pg.drawText(l,{x:x+(tw-lw)/2,y:y-32,size:7,font:F,color:C.mut})});y-=52;
- pg.drawText('Tingkat: Mudah >= 70%, Sedang 30-69%, Sukar < 30% (rata-rata nilai soal; benar penuh = 100%). * = kunci jawaban.',{x:M,y:y-8,size:7.5,font:F,color:C.mut});y-=16;
+ tiles.forEach(([v,l],i)=>{const x=M+i*(tw+6),warn=i===5&&FL.length;pg.drawRectangle({x,y:y-40,width:tw,height:40,color:warn?C.al:C.band,borderColor:warn?C.amb:C.line,borderWidth:.6});const vw=FB.widthOfTextAtSize(v,13);pg.drawText(v,{x:x+(tw-vw)/2,y:y-18,size:13,font:FB,color:warn?C.amb:C.ink});const lw=F.widthOfTextAtSize(l,7);pg.drawText(l,{x:x+(tw-lw)/2,y:y-32,size:7,font:F,color:C.mut})});y-=56;
+ /* ringkasan tingkat kesukaran */
+ const cnt={m:0,s:0,k:0},ws=items.filter(x=>x.r.avg!=null);ws.forEach(x=>cnt[lvOf(x.r.avg)]++);const tot=cnt.m+cnt.s+cnt.k;
+ pg.drawText('Ringkasan tingkat kesukaran soal',{x:M,y:y-9,size:10,font:FB,color:C.ink});y-=18;
+ if(tot){let bx=M;['m','s','k'].forEach(k=>{const w=CW*cnt[k]/tot;if(w>0)pg.drawRectangle({x:bx,y:y-12,width:w,height:12,color:LC[k]});bx+=w})}else pg.drawRectangle({x:M,y:y-12,width:CW,height:12,color:C.tr});
+ y-=24;let lx=M;['m','s','k'].forEach(k=>{pg.drawRectangle({x:lx,y:y-1,width:8,height:8,color:LC[k]});const t=LL[k]+': '+cnt[k]+' soal'+(tot?' ('+Math.round(cnt[k]/tot*100)+'%)':'');pg.drawText(t,{x:lx+12,y:y,size:8.5,font:FB,color:C.ink});lx+=F.widthOfTextAtSize(t,8.5)+34});
+ if(ws.length>1){const hs=ws.reduce((a,b)=>b.r.avg<a.r.avg?b:a),es=ws.reduce((a,b)=>b.r.avg>a.r.avg?b:a),t='Tersulit: No '+hs.no+' ('+Math.round(hs.r.avg*100)+'%)   |   Termudah: No '+es.no+' ('+Math.round(es.r.avg*100)+'%)',w=F.widthOfTextAtSize(t,8.5);pg.drawText(t,{x:W-M-w,y:y,size:8.5,font:F,color:C.mut})}
+ y-=20;
+ /* soal yang perlu diperiksa (ditaruh di atas agar langsung terlihat) */
+ if(FL.length){const ls=[];FL.forEach(x=>x.f.forEach(z=>wrap('No '+x.no+': '+z.tx,F,8.5,CW-20).forEach((l,k)=>ls.push([(k?'    ':'- ')+l,z.lv]))));const bh=ls.length*11+30;if(y-bh<M+120)np();
+  pg.drawRectangle({x:M,y:y-bh,width:CW,height:bh,color:C.al,borderColor:C.amb,borderWidth:.8});pg.drawText('Soal yang perlu diperiksa ('+FL.length+')',{x:M+10,y:y-15,size:9.5,font:FB,color:C.amb});
+  ls.forEach(([l,lv],k)=>pg.drawText(l,{x:M+10,y:y-29-k*11,size:8.5,font:F,color:lv==='red'?C.red:C.ink}));y-=bh+6;
+  wrap('Penanda dihitung otomatis dari jawaban siswa dan berlaku bila ada minimal 8 peserta. Ini petunjuk, bukan kepastian: soal sukar bisa saja memang sukar.',F,7.5,CW).forEach(l=>{pg.drawText(l,{x:M,y:y-8,size:7.5,font:F,color:C.mut});y-=10});y-=8}
+ /* cara membaca */
+ ['Tingkat kesulitan dihitung dari rata-rata nilai soal (benar penuh = 100%): Mudah >= 70%, Sedang 30-69%, Sukar < 30%.','Sebaran jawaban: batang hijau = kunci jawaban, batang merah = pengecoh yang paling banyak dipilih, batang abu-abu = pilihan lain.'].forEach(t=>{pg.drawText(t,{x:M,y:y-8,size:7.5,font:F,color:C.mut});y-=10});y-=6;
+ if(y<M+120)np();
  thead();
- const RH=26;
- items.forEach((x,i)=>{const{q,no,r,f}=x;if(y-RH<M+30){np();pg.drawText(fit('Analisis butir soal - '+p.name+' (lanjutan)',FB,9,CW),{x:M,y:y-10,size:9,font:FB,color:C.mut});y-=20;thead()}
+ items.forEach((x,i)=>{const{q,no,r,f}=x,a=r.avg,lv=lvOf(a),isO=(q.type==='pg'||q.type==='pgk')&&q.opts&&r.n,SW=col[1][1]-14;
+  let ql=wrap(plain(q.text)||'(soal bergambar)',F,8.5,SW);if(ql.length>4){ql=ql.slice(0,4);ql[3]=fit(ql[3]+' ...',F,8.5,SW)}
+  const tl=q.type!=='pg'?(TS[q.type]||q.type):'',nl=[...new Set(f.map(z=>z.tx.startsWith('Periksa kunci')?'Periksa kunci':z.tx.startsWith('Ada pilihan')?'Pilihan sama':z.tx.startsWith('Sangat sukar')?'Sangat sukar':'Banyak kosong'))],red=f.some(z=>z.lv==='red');
+  let wr=[];if(q.type==='isian'&&r.n)wr=Object.entries(r.wrong||{}).sort((m,n)=>n[1]-m[1]).slice(0,3);
+  const nSeb=isO?q.opts.length+(r.blank?1:0):Math.max(1,wr.length),RH=Math.max(50,10+(tl?10:0)+ql.length*10.5+(nl.length?13:0)+4,10+nSeb*10+4);
+  if(y-RH<M+28){np();pg.drawText(fit('Analisis butir soal - '+p.name+' (lanjutan)',FB,9,CW),{x:M,y:y-10,size:9,font:FB,color:C.mut});y-=20;thead()}
   if(i%2)pg.drawRectangle({x:M,y:y-RH,width:CW,height:RH,color:C.band});
-  const a=r.avg,pc=a==null?'-':Math.round(a*100)+'%',lab=a==null?'-':a>=.7?'Mudah':a>=.3?'Sedang':'Sukar',lc=a==null?C.mut:a>=.7?C.grn:a>=.3?C.amb:C.red,red=f.some(z=>z.lv==='red');
-  let seb='-';if((q.type==='pg'||q.type==='pgk')&&q.opts&&r.n){seb=q.opts.map((_,j)=>{const key=q.type==='pg'?j===q.key:q.key.includes(j);return L[j]+(key?'*':'')+' '+Math.round((+(r.dist[j]||0))/r.n*100)+'%'}).join('  ')}
-  else if(q.type==='isian'&&r.n){const w=Object.entries(r.wrong||{}).sort((m,n)=>n[1]-m[1])[0];seb=w?'Salah: '+w[0]+' ('+w[1]+')':'-'}
-  const note=f.map(z=>z.tx.startsWith('Periksa kunci')?'Periksa kunci':z.tx.startsWith('Ada pilihan')?'Pilihan sama':z.tx.startsWith('Sangat sukar')?'Sangat sukar':'Banyak kosong').join(', ');
-  let cx=M;const cell=(j,v,font,color,two)=>{const[,w,al]=col[j];if(two){wrap(v,font,8,w-8).slice(0,2).forEach((l,k)=>pg.drawText(l,{x:cx+5,y:y-10-k*10,size:8,font,color}))}else{const t=fit(v,font,8.5,w-8),tw=font.widthOfTextAtSize(t,8.5);pg.drawText(t,{x:al==='c'?cx+(w-tw)/2:cx+5,y:y-RH/2-3,size:8.5,font,color})}cx+=w};
-  cell(0,String(no),F,C.mut);cell(1,plain(q.text)||'(soal bergambar)',F,C.ink,true);cell(2,TS[q.type]||q.type,F,C.mut);cell(3,r.n?pc:'-',FB,C.ink);cell(4,lab,FB,lc);cell(5,seb,F,C.ink,true);cell(6,note,note?FB:F,note?(red?C.red:C.amb):C.mut,true);
+  const nt=String(no),nw=FB.widthOfTextAtSize(nt,10);pg.drawText(nt,{x:cx0[0]+(col[0][1]-nw)/2,y:y-15,size:10,font:FB,color:C.mut});
+  let ty=y-11;if(tl){pg.drawText(tl,{x:cx0[1]+6,y:ty,size:7,font:FB,color:C.mut});ty-=10}
+  ql.forEach(l=>{pg.drawText(l,{x:cx0[1]+6,y:ty,size:8.5,font:F,color:C.ink});ty-=10.5});
+  if(nl.length){ty-=1;pg.drawText(fit('! '+nl.join(', '),FB,7.5,SW),{x:cx0[1]+6,y:ty,size:7.5,font:FB,color:red?C.red:C.amb})}
+  const cw2=col[2][1];
+  if(a==null||!r.n){const t='-',w=F.widthOfTextAtSize(t,12);pg.drawText(t,{x:cx0[2]+(cw2-w)/2,y:y-20,size:12,font:F,color:C.mut})}
+  else{const pc=Math.round(a*100)+'%',w=FB.widthOfTextAtSize(pc,13);pg.drawText(pc,{x:cx0[2]+(cw2-w)/2,y:y-17,size:13,font:FB,color:LC[lv]});
+   const bw=56,bx=cx0[2]+(cw2-bw)/2;pg.drawRectangle({x:bx,y:y-25,width:bw,height:4.5,color:C.tr});pg.drawRectangle({x:bx,y:y-25,width:Math.max(1.5,bw*Math.min(1,a)),height:4.5,color:LC[lv]});
+   const lt=LL[lv],lw=FB.widthOfTextAtSize(lt,8),pw=lw+14;pg.drawRectangle({x:cx0[2]+(cw2-pw)/2,y:y-42,width:pw,height:13,color:LB[lv]});pg.drawText(lt,{x:cx0[2]+(cw2-lw)/2,y:y-38.5,size:8,font:FB,color:LC[lv]})}
+  const sx=cx0[3]+6;
+  if(isO){const n=r.n,sh=q.opts.map((_,j)=>+(r.dist[j]||0)/n),isK=j=>q.type==='pg'?j===q.key:q.key.includes(j);let top=-1;sh.forEach((v,j)=>{if(!isK(j)&&v>=.15&&(top<0||v>sh[top]))top=j});
+   q.opts.forEach((_,j)=>{const yy=y-10-j*10,k=isK(j),bc=k?C.grn:j===top?C.red:C.gy;pg.drawText(L[j],{x:sx,y:yy,size:8,font:k?FB:F,color:k?C.grn:C.ink});pg.drawRectangle({x:sx+12,y:yy-1.5,width:100,height:6,color:C.tr});if(sh[j]>0)pg.drawRectangle({x:sx+12,y:yy-1.5,width:Math.max(1.5,sh[j]*100),height:6,color:bc});
+    const pt=Math.round(sh[j]*100)+'%';pg.drawText(pt,{x:sx+117,y:yy,size:8,font:k?FB:F,color:k?C.grn:C.ink});if(k)pg.drawText('kunci',{x:sx+143,y:yy,size:6.5,font:FB,color:C.grn})});
+   if(r.blank)pg.drawText('Kosong: '+Math.round(r.blank/n*100)+'%',{x:sx,y:y-10-q.opts.length*10,size:7.5,font:F,color:C.mut})}
+  else if(q.type==='isian'&&r.n){if(wr.length)wr.forEach(([k,v],j)=>pg.drawText(fit('Salah: "'+k+'" ('+v+' siswa)',F,8,col[3][1]-12),{x:sx,y:y-10-j*10,size:8,font:F,color:C.ink}));else pg.drawText('Tidak ada jawaban salah.',{x:sx,y:y-10,size:8,font:F,color:C.mut})}
+  else pg.drawText('-',{x:sx,y:y-10,size:8.5,font:F,color:C.mut});
   pg.drawLine({start:{x:M,y:y-RH},end:{x:M+CW,y:y-RH},thickness:.4,color:C.line});y-=RH});
- y-=12;
- if(FL.length){if(y<M+90)np();pg.drawText('Soal yang perlu diperiksa',{x:M,y:y-10,size:10,font:FB,color:C.ink});y-=18;
-  FL.forEach(x=>{x.f.forEach(z=>{const ls=wrap('No '+x.no+': '+z.tx,F,8.5,CW-10);if(y-ls.length*11<M+30){np()}ls.forEach(l=>{pg.drawText(l,{x:M+6,y:y-9,size:8.5,font:F,color:z.lv==='red'?C.red:C.amb});y-=11});y-=3})});
-  y-=6;wrap('Penanda dihitung otomatis dari jawaban siswa dan berlaku bila ada minimal 8 peserta. Ini petunjuk, bukan kepastian: soal sukar bisa saja memang sukar.',F,7.5,CW).forEach(l=>{pg.drawText(l,{x:M,y:y-8,size:7.5,font:F,color:C.mut});y-=10})}
  const ps=doc.getPages();ps.forEach((q,i)=>{q.drawText(fit('EXAMDAS - Analisis '+p.name,F,7.5,CW-120),{x:M,y:22,size:7.5,font:F,color:C.mut});const t='Halaman '+(i+1)+' dari '+ps.length,w=F.widthOfTextAtSize(t,7.5);q.drawText(t,{x:W-M-w,y:22,size:7.5,font:F,color:C.mut})});
  const bytes=await doc.save(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download='analisis-'+fnm(pkn(sp))+(kf?'-'+fnm(kf):'-semua-kelas')+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('PDF analisis dibuat.')}
-async function xls(){try{await loadX()}catch(e){return toast(e.message)}
+async function xls(){
+ try{await loadE()}catch(e){return xlsBasic()}
+ let X;try{X=await rpc('admin_export',{t:S.token,pid:sp})}catch(e){return toast(e.message)}
+ try{
+ const p=X.pkg,Q=X.qs,kk=kkmOf(sp),cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'id',{numeric:true,sensitivity:'base'});
+ const A0=X.att.filter(r=>(!kf||r.kelas===kf)&&((MM[r.u+'|'+sp]&&MM[r.u+'|'+sp].ta)||taNow())===taCur()),have=new Set(A0.map(r=>r.u));
+ const R=A0.map(a=>{const its=Q.filter(q=>a.items&&a.items[q.id]).map(q=>({q,...a.items[q.id]}));
+  let dj=0,be=0,se=0,sa=0,tu=0,po=0,pm=0;
+  its.forEach(x=>{pm+=x.q.w;const has=answered(x.a);if(has)dj++;if(x.s==null){if(has)tu++}else{po+=x.s*x.q.w;if(x.s>=0.999)be++;else if(x.s>0)se++;else if(has)sa++}});
+  const sc=a.done?+a.score:null;
+  return{a,its,n:its.length,dj,ko:its.length-dj,be,se,sa,tu,po,pm,sc,ok:a.done&&!a.pending&&sc!=null,dur:a.start&&a.fin&&a.done?Math.max(0,Math.round((a.fin-a.start)/60000)):''}}).sort((x,y)=>cmp(x.a.kelas,y.a.kelas)||cmp(x.a.name,y.a.name));
+ const tg=tgtU(sp,X.att),NA=taCur()!==taNow()?[]:AD.users.filter(u=>tg(u)&&(!kf||u.kelas===kf)&&!have.has(u.u)).sort((a,b)=>cmp(a.kelas,b.kelas)||cmp(a.name,b.name));
+ const fin=R.filter(r=>r.ok),sc=fin.map(r=>r.sc).sort((a,b)=>a-b),N=sc.length,avg=N?sc.reduce((a,b)=>a+b,0)/N:null,
+  med=N?(N%2?sc[(N-1)/2]:(sc[N/2-1]+sc[N/2])/2):null,sd=N?Math.sqrt(sc.reduce((a,b)=>a+(b-avg)**2,0)/N):null,
+  tn=kk==null?null:fin.filter(r=>r.sc>=kk).length,
+  stt=r=>!r.a.done?'Sedang ujian':r.a.pending?'Selesai (uraian belum dinilai)':'Selesai',
+  ket=r=>kk==null||!r.ok?'':r.sc>=kk?'Tuntas':'Remedial';
+ const EJ=window.ExcelJS,wb=new EJ.Workbook();wb.creator='EXAMDAS';wb.created=new Date();
+ const K={navy:'FF1E3A8A',blue:'FF2563EB',lb:'FFDBEAFE',gray:'FFF1F5F9',line:'FFD5DDE8',ink:'FF0F172A',mut:'FF64748B',grn:'FF166534',grnB:'FFDCFCE7',red:'FF991B1B',redB:'FFFEE2E2',amb:'FF92400E',ambB:'FFFEF3C7',wh:'FFFFFFFF',zb:'FFF8FAFC',vio:'FFEDE9FE',vioT:'FF5B21B6',tl:'FFCCFBF1',tlT:'FF115E59',bl2:'FF1D4ED8'};
+ const bd={style:'thin',color:{argb:K.line}},BD={top:bd,left:bd,bottom:bd,right:bd},fl=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),FN=(o={})=>({name:'Calibri',size:11,color:{argb:K.ink},...o}),DT='dd/mm/yyyy hh:mm',
+  xd=ms=>ms?new Date(ms-new Date(ms).getTimezoneOffset()*60000):null;
+ const sh=(name,tab)=>wb.addWorksheet(name,{properties:{tabColor:{argb:tab}},views:[{showGridLines:false}],pageSetup:{orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0}});
+ const wid=(ws,a)=>a.forEach((w,i)=>{ws.getColumn(i+1).width=w});
+ const put=(ws,r,c,v,st={})=>{const cell=ws.getCell(r,c);cell.value=v;cell.font=st.font||FN();if(st.fill)cell.fill=st.fill;cell.alignment=st.al||{vertical:'middle'};if(st.bd!==false)cell.border=BD;if(st.fmt)cell.numFmt=st.fmt;return cell};
+ const band=(ws,r,c1,c2,text,bg,fg,h,al)=>{ws.mergeCells(r,c1,r,c2);for(let c=c1;c<=c2;c++)ws.getCell(r,c).fill=fl(bg);const x=ws.getCell(r,c1);x.value=text;x.font=FN({bold:true,color:{argb:fg}});x.alignment={horizontal:al||'left',vertical:'middle',indent:al?0:1,wrapText:false};ws.getRow(r).height=h||20;return x};
+ const title=(ws,n,t1,t2)=>{band(ws,1,1,n,t1,K.navy,K.wh,32).font=FN({bold:true,size:16,color:{argb:K.wh}});band(ws,2,1,n,t2,K.lb,K.navy,22)};
+ const hdr=(ws,r,labels,c0=1,bg=K.blue)=>{labels.forEach((l,i)=>put(ws,r,c0+i,l,{font:FN({bold:true,color:{argb:K.wh}}),fill:fl(bg),al:{horizontal:'center',vertical:'middle',wrapText:true}}));ws.getRow(r).height=36};
+ const row=(ws,r,vals,al,i,fm)=>vals.forEach((v,j)=>put(ws,r,1+j,v===''||v==null?null:v,{fill:i%2?fl(K.zb):undefined,al:{horizontal:al[j]==='c'?'center':'left',vertical:'middle',wrapText:al[j]==='w'},fmt:fm&&fm[j]}));
+ const tone=(cell,bg,fg,bold)=>{cell.fill=fl(bg);cell.font=FN({bold:bold!==false,color:{argb:fg}})};
+ const sub=[p.name,p.subject,kf?'Kelas '+kf:'Semua kelas','Tahun ajaran '+taCur()].filter(Boolean).join('   |   ');
+ /* 1. Rekap nilai */
+ {const ws=sh('Rekap nilai',K.blue),n=22,HR=7;
+  wid(ws,[5,38,15,10,26,17,17,12,9,9,10,10,10,8,12,10,10,9,7,13,11,38]);
+  title(ws,n,'REKAP NILAI UJIAN',sub);
+  band(ws,3,1,n,['Guru: '+(p.owner||'-'),'Durasi: '+p.duration+' menit','KKM: '+(kk==null?'-':kk),'Diunduh: '+new Date().toLocaleString('id-ID')].join('     |     '),K.gray,K.mut,20);
+  band(ws,4,1,n,['Peserta: '+(R.length+NA.length),'Selesai: '+N,'Rata-rata: '+(avg==null?'-':r2(avg)),'Tertinggi: '+(N?sc[N-1]:'-'),'Terendah: '+(N?sc[0]:'-'),...(kk==null?[]:['Tuntas: '+tn,'Remedial: '+(N-tn)])].join('     |     '),K.gray,K.navy,24);
+  ws.getRow(5).height=6;
+  [[1,4,'PESERTA',K.lb,K.navy],[5,8,'PENGERJAAN',K.vio,K.vioT],[9,15,'RINCIAN JAWABAN',K.tl,K.tlT],[16,20,'HASIL',K.grnB,K.grn],[21,22,'CATATAN',K.ambB,K.amb]].forEach(g=>band(ws,6,g[0],g[1],g[2],g[3],g[4],20,'center'));
+  hdr(ws,HR,['No','Nama','Username','Kelas','Status','Mulai','Selesai','Durasi pengerjaan (menit)','Jumlah soal','Dijawab','Tidak dijawab','Benar penuh','Benar sebagian','Salah','Uraian belum dinilai','Poin diperoleh','Poin maksimum','Nilai','KKM','Ketuntasan','Pelanggaran','Keterangan']);
+  const al=['c','l','c','c','l','c','c','c','c','c','c','c','c','c','c','c','c','c','c','c','c','w'],fm=[null,null,null,null,null,DT,DT,'0','0','0','0','0','0','0','0','0.##','0.##','0.##','0',null,'0',null];
+  R.forEach((r,i)=>{const rr=HR+1+i;row(ws,rr,[i+1,xsafe(r.a.name),xsafe(r.a.u),xsafe(r.a.kelas||''),stt(r),xd(r.a.start),r.a.done?xd(r.a.fin):'',r.dur,r.n,r.dj,r.ko,r.be,r.se,r.sa,r.tu,r2(r.po),r2(r.pm),r.a.done?r.sc:'',kk==null?'':kk,ket(r),r.a.warns||0,xsafe(r.a.done?r.a.reason||'':'')],al,i,fm);
+   const st=ws.getCell(rr,5);st.font=FN({bold:true,color:{argb:!r.a.done?K.bl2:r.a.pending?K.amb:K.grn}});
+   if(r.ok&&kk!=null){tone(ws.getCell(rr,18),r.sc>=kk?K.grnB:K.redB,r.sc>=kk?K.grn:K.red);tone(ws.getCell(rr,20),r.sc>=kk?K.grnB:K.redB,r.sc>=kk?K.grn:K.red)}else if(r.ok)ws.getCell(rr,18).font=FN({bold:true});
+   if(r.a.warns>0)ws.getCell(rr,21).font=FN({bold:true,color:{argb:K.red}})});
+  NA.forEach((u,i)=>{const rr=HR+1+R.length+i,k=R.length+i;row(ws,rr,[k+1,xsafe(u.name),xsafe(u.u),xsafe(u.kelas||''),'Belum mengerjakan','','','','','','','','','','','','','',kk==null?'':kk,'','',''],al,k,fm);for(let c=1;c<=n;c++){ws.getCell(rr,c).font=FN({italic:true,color:{argb:K.mut}})}});
+  ws.views=[{state:'frozen',xSplit:2,ySplit:HR,showGridLines:false}];
+  ws.autoFilter={from:{row:HR,column:1},to:{row:HR+R.length+NA.length,column:n}};ws.pageSetup.printTitlesRow=HR+':'+HR}
+ /* 2. Statistik */
+ {const ws=sh('Statistik','FF7C3AED');wid(ws,[34,16,12,12,12,12,12]);title(ws,7,'STATISTIK NILAI',sub);let r=4;
+  const sec=t=>{band(ws,r,1,7,t,K.lb,K.navy,22);r++},kv=(l,v,fmt)=>{put(ws,r,1,l,{font:FN({bold:true,color:{argb:K.mut}}),fill:fl(K.gray),al:{horizontal:'left',vertical:'middle',indent:1}});put(ws,r,2,v===''||v==null?null:v,{al:{horizontal:'center',vertical:'middle'},fmt});r++};
+  sec('Peserta');kv('Jumlah siswa (sesuai filter)',R.length+NA.length);kv('Sudah mengerjakan',R.length);kv('Belum mengerjakan',NA.length);kv('Sedang ujian',R.filter(r=>!r.a.done).length);kv('Selesai dengan nilai akhir',N);kv('Selesai, uraian belum dinilai',R.filter(r=>r.a.done&&r.a.pending).length);r++;
+  sec('Nilai');kv('Nilai tertinggi',N?sc[N-1]:'','0.##');kv('Nilai terendah',N?sc[0]:'','0.##');kv('Rata-rata',avg==null?'':r2(avg),'0.##');kv('Median',med==null?'':r2(med),'0.##');kv('Simpangan baku',sd==null?'':r2(sd),'0.##');r++;
+  if(kk!=null){sec('Ketuntasan (KKM '+kk+')');kv('Tuntas',tn);kv('Remedial',N-tn);kv('Persentase tuntas (%)',N?r2(tn/N*100):'','0.#');r++}
+  sec('Pelanggaran');kv('Siswa dengan pelanggaran',R.filter(r=>r.a.warns>0).length);kv('Total pelanggaran',R.reduce((a,r)=>a+(r.a.warns||0),0));r++;
+  sec('Sebaran nilai');hdr(ws,r,['Rentang nilai','Jumlah siswa','Persen (%)']);ws.mergeCells(r,4,r,7);put(ws,r,4,'Grafik',{font:FN({bold:true,color:{argb:K.wh}}),fill:fl(K.blue),al:{horizontal:'center',vertical:'middle'}});for(let c=5;c<=7;c++)ws.getCell(r,c).fill=fl(K.blue);r++;
+  const lv=n=>sc.filter(x=>x>=n&&(n===90?x<=100:x<n+10)).length;
+  [0,10,20,30,40,50,60,70,80,90].forEach((n,i)=>{const c=lv(n),pc=N?c/N*100:0;put(ws,r,1,n+' - '+(n===90?100:n+9),{al:{horizontal:'center',vertical:'middle'},fill:i%2?fl(K.zb):undefined});put(ws,r,2,c,{al:{horizontal:'center',vertical:'middle'},fill:i%2?fl(K.zb):undefined});put(ws,r,3,N?r2(pc):null,{al:{horizontal:'center',vertical:'middle'},fmt:'0.#',fill:i%2?fl(K.zb):undefined});
+   ws.mergeCells(r,4,r,7);const g=put(ws,r,4,'█'.repeat(Math.round(pc/4)),{font:FN({color:{argb:kk!=null&&n+9<kk?'FFEF4444':'FF2563EB'}}),al:{horizontal:'left',vertical:'middle',indent:1},fill:i%2?fl(K.zb):undefined});r++});r++;
+  const kl=[...new Set(R.map(r=>r.a.kelas||'-'))].sort(cmp);sec('Per kelas');hdr(ws,r,['Kelas','Selesai','Rata-rata','Tertinggi','Terendah',...(kk==null?[]:['Tuntas','Remedial'])]);r++;
+  kl.forEach((k,i)=>{const f=fin.filter(x=>(x.a.kelas||'-')===k),v=f.map(x=>x.sc);row(ws,r,[xsafe(k),R.filter(x=>(x.a.kelas||'-')===k&&x.a.done).length,v.length?r2(v.reduce((a,b)=>a+b,0)/v.length):'',v.length?Math.max(...v):'',v.length?Math.min(...v):'',...(kk==null?[]:[f.filter(x=>x.sc>=kk).length,f.filter(x=>x.sc<kk).length])],['c','c','c','c','c','c','c'],i,[null,'0','0.##','0.##','0.##','0','0']);r++})}
+ /* 3. Nilai per soal */
+ {const ws=sh('Nilai per soal','FF0D9488'),nq=Q.length,n=Math.max(8,nq+5),W=[5,38,10,...Q.map(()=>8),9,9];while(W.length<n)W.push(9);wid(ws,W);title(ws,n,'NILAI PER SOAL',sub);
+  band(ws,3,1,n,'Hijau = benar penuh   |   Kuning = benar sebagian   |   Merah = salah atau kosong   |   Nilai tiap sel adalah proporsi poin soal (0 sampai 1)',K.gray,K.mut,20);
+  hdr(ws,4,['No','Nama','Kelas',...Q.map((q,i)=>'S'+(i+1)),'Poin','Nilai']);
+  row(ws,5,['','Jenis soal','',...Q.map(q=>TY[q.type]||q.type),'',''],['c','l','c',...Q.map(()=>'c'),'c','c'],1);for(let c=1;c<=nq+5;c++)ws.getCell(5,c).font=FN({size:9,italic:true,color:{argb:K.mut}});ws.getRow(5).height=40;for(let c=4;c<4+nq;c++)ws.getCell(5,c).alignment={horizontal:'center',vertical:'middle',wrapText:true};
+  row(ws,6,['','Bobot','',...Q.map(q=>q.w),r2(Q.reduce((a,q)=>a+q.w,0)),''],['c','l','c',...Q.map(()=>'c'),'c','c'],0);
+  R.forEach((r,i)=>{const rr=7+i;row(ws,rr,[i+1,xsafe(r.a.name),xsafe(r.a.kelas||''),...Q.map(q=>{const it=r.a.items&&r.a.items[q.id];return it&&it.s!=null?r2(it.s):''}),r2(r.po),r.a.done?r.sc:''],['c','l','c',...Q.map(()=>'c'),'c','c'],i,[null,null,null,...Q.map(()=>'0.##'),'0.##','0.##']);
+   Q.forEach((q,j)=>{const it=r.a.items&&r.a.items[q.id];if(!it||it.s==null)return;const c=ws.getCell(rr,4+j);it.s>=.999?tone(c,K.grnB,K.grn,false):it.s>0?tone(c,K.ambB,K.amb,false):tone(c,K.redB,K.red,false);c.alignment={horizontal:'center',vertical:'middle'}});ws.getCell(rr,5+nq).font=FN({bold:true})});
+  const pcs=Q.map(q=>{const v=R.filter(r=>r.a.done).map(r=>r.a.items&&r.a.items[q.id]).filter(x=>x&&x.s!=null);return v.length?r2(v.reduce((a,x)=>a+x.s,0)/v.length*100):''}),ar=7+R.length;
+  row(ws,ar,['','Rata-rata terjawab benar (%)','',...pcs,'',''],['c','l','c',...Q.map(()=>'c'),'c','c'],0,[null,null,null,...Q.map(()=>'0')]);for(let c=1;c<=3+nq+2;c++)ws.getCell(ar,c).font=FN({bold:true,color:{argb:K.navy}}),ws.getCell(ar,c).fill=fl(K.lb);
+  Q.forEach((q,j)=>{const v=pcs[j];if(v==='')return;const c=ws.getCell(ar,4+j);v>=70?tone(c,K.grnB,K.grn):v>=30?tone(c,K.ambB,K.amb):tone(c,K.redB,K.red);c.alignment={horizontal:'center',vertical:'middle'}});
+  ws.views=[{state:'frozen',xSplit:3,ySplit:6,showGridLines:false}]}
+ /* 4. Jawaban siswa */
+ {const ws=sh('Jawaban siswa','FF0EA5E9'),nq=Q.length,n=3+nq;wid(ws,[5,38,10,...Q.map(()=>16)]);title(ws,Math.max(n,6),'JAWABAN SISWA',sub);
+  band(ws,3,1,Math.max(n,6),'Teks hijau = benar   |   Teks kuning tua = benar sebagian   |   Teks merah = salah',K.gray,K.mut,20);
+  hdr(ws,4,['No','Nama','Kelas',...Q.map((q,i)=>'S'+(i+1))]);
+  row(ws,5,['','Kunci jawaban','',...Q.map(q=>xsafe(kTxt(q)))],['c','l','c',...Q.map(()=>'w')],0);for(let c=1;c<=n;c++){const x=ws.getCell(5,c);x.fill=fl(K.lb);x.font=FN({bold:true,color:{argb:K.navy}})}
+  R.forEach((r,i)=>{const rr=6+i;row(ws,rr,[i+1,xsafe(r.a.name),xsafe(r.a.kelas||''),...Q.map(q=>{const it=r.a.items&&r.a.items[q.id];return it?xsafe(aTxt(q,it.a)):''})],['c','l','c',...Q.map(()=>'w')],i);
+   Q.forEach((q,j)=>{const it=r.a.items&&r.a.items[q.id];if(!it||it.s==null)return;ws.getCell(rr,4+j).font=FN({bold:true,color:{argb:it.s>=.999?K.grn:it.s>0?K.amb:K.red}});ws.getCell(rr,4+j).alignment={horizontal:'center',vertical:'middle',wrapText:true}})});
+  ws.views=[{state:'frozen',xSplit:3,ySplit:5,showGridLines:false}]}
+ /* 5. Analisis soal */
+ {const ws=sh('Analisis soal','FFF59E0B'),n=14;wid(ws,[5,22,8,60,16,9,9,12,11,13,11,11,22,40]);title(ws,n,'ANALISIS SOAL',sub);
+  band(ws,3,1,n,'Tingkat kesukaran (p): Mudah >= 0,70   |   Sedang 0,30 - 0,69   |   Sulit < 0,30.   Daya pembeda dihitung dari 27% siswa teratas dan terbawah.',K.gray,K.mut,20);
+  hdr(ws,4,['No','Jenis','Bobot','Soal','Kunci','Peserta','Dijawab','Tidak dijawab','Benar penuh','Tingkat kesukaran (p)','Kategori','Daya pembeda','Keterangan daya pembeda','Sebaran pilihan']);
+  const dn=R.filter(r=>r.ok).sort((a,b)=>b.sc-a.sc),g=Math.max(1,Math.round(dn.length*0.27)),up=dn.slice(0,g),lo=dn.slice(-g);
+  const mean=(arr,q)=>{const v=arr.map(r=>r.a.items&&r.a.items[q.id]).filter(x=>x&&x.s!=null);return v.length?v.reduce((a,x)=>a+x.s,0)/v.length:null};
+  Q.forEach((q,i)=>{const its=R.filter(r=>r.a.done).map(r=>r.a.items&&r.a.items[q.id]).filter(Boolean),dj=its.filter(x=>answered(x.a)).length,sv=its.filter(x=>x.s!=null),pp=sv.length?sv.reduce((a,x)=>a+x.s,0)/sv.length:null,a1=mean(up,q),a2=mean(lo,q),d=dn.length>=4&&a1!=null&&a2!=null?a1-a2:null;
+   let sb='';if(q.type==='pg'||q.type==='pgk'){const c=q.opts.map(()=>0);its.forEach(x=>{if(x.a==null)return;(Array.isArray(x.a)?x.a:[x.a]).forEach(j=>{if(c[j]!=null)c[j]++})});sb=c.map((m,j)=>L[j]+': '+m).join('  |  ')}
+   const kat=pp==null?'':pp>0.7?'Mudah':pp>=0.3?'Sedang':'Sulit',dk=d==null?'(perlu minimal 4 siswa)':d>=0.4?'Sangat baik':d>=0.3?'Baik':d>=0.2?'Cukup':'Perlu direvisi',rr=5+i;
+   row(ws,rr,[i+1,TY[q.type]||q.type,q.w,xsafe(qFlat(q.text,160)),xsafe(kTxt(q)),its.length,dj,its.length-dj,its.filter(x=>x.s!=null&&x.s>=0.999).length,pp==null?'':r2(pp),kat,d==null?'':r2(d),dk,sb],['c','c','c','w','c','c','c','c','c','c','c','c','c','w'],i,[null,null,'0.##',null,null,'0','0','0','0','0.00',null,'0.00',null,null]);
+   if(kat){const c=ws.getCell(rr,11);kat==='Mudah'?tone(c,K.grnB,K.grn):kat==='Sedang'?tone(c,K.ambB,K.amb):tone(c,K.redB,K.red)}
+   if(d!=null){const c=ws.getCell(rr,13);d>=0.3?tone(c,K.grnB,K.grn):d>=0.2?tone(c,K.ambB,K.amb):tone(c,K.redB,K.red)}});
+  ws.views=[{state:'frozen',xSplit:1,ySplit:4,showGridLines:false}];ws.autoFilter={from:{row:4,column:1},to:{row:4+Q.length,column:n}}}
+ /* 6. Pelanggaran */
+ {const ws=sh('Pelanggaran','FFEF4444');wid(ws,[30,10,18,60]);title(ws,4,'PELANGGARAN SELAMA UJIAN',sub);hdr(ws,4,['Nama','Kelas','Waktu','Alasan']);let k=0;
+  R.forEach(r=>(r.a.log||[]).forEach(l=>{row(ws,5+k,[xsafe(r.a.name),xsafe(r.a.kelas||''),xd(l.t),xsafe(l.why||'')],['l','c','c','w'],k,[null,null,DT,null]);k++}));
+  if(!k){ws.mergeCells(5,1,5,4);put(ws,5,1,'(tidak ada pelanggaran tercatat)',{font:FN({italic:true,color:{argb:K.mut}}),al:{horizontal:'center',vertical:'middle'}})}
+  ws.views=[{state:'frozen',ySplit:4,showGridLines:false}]}
+ /* 7. Remedial */
+ if(kk!=null){const ws=sh('Remedial','FFDC2626');wid(ws,[5,30,16,10,9,7,16]);title(ws,7,'DAFTAR REMEDIAL (KKM '+kk+')',sub);hdr(ws,4,['No','Nama','Username','Kelas','Nilai','KKM','Kekurangan nilai']);
+  const rm=fin.filter(r=>r.sc<kk).sort((a,b)=>a.sc-b.sc);
+  rm.forEach((r,i)=>{row(ws,5+i,[i+1,xsafe(r.a.name),xsafe(r.a.u),xsafe(r.a.kelas||''),r.sc,kk,r2(kk-r.sc)],['c','l','c','c','c','c','c'],i,[null,null,null,null,'0.##','0','0.##']);ws.getCell(5+i,5).font=FN({bold:true,color:{argb:K.red}});ws.getCell(5+i,7).font=FN({bold:true,color:{argb:K.amb}})});
+  if(!rm.length){ws.mergeCells(5,1,5,7);put(ws,5,1,'(tidak ada siswa remedial)',{font:FN({italic:true,color:{argb:K.mut}}),al:{horizontal:'center',vertical:'middle'}})}
+  ws.views=[{state:'frozen',ySplit:4,showGridLines:false}]}
+ const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='rekap-'+fnm(p.name||'ujian')+(kf?'-'+fnm(kf):'')+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Excel rekap nilai dibuat.')
+ }catch(e){console.error(e);toast('Tampilan lengkap gagal dibuat, memakai format sederhana.');return xlsBasic()}}
+async function xlsBasic(){try{await loadX()}catch(e){return toast(e.message)}
  let X;try{X=await rpc('admin_export',{t:S.token,pid:sp})}catch(e){return toast(e.message)}
  const p=X.pkg,Q=X.qs,kk=kkmOf(sp),cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'id',{numeric:true,sensitivity:'base'});
  const A0=X.att.filter(r=>(!kf||r.kelas===kf)&&((MM[r.u+'|'+sp]&&MM[r.u+'|'+sp].ta)||taNow())===taCur()),have=new Set(A0.map(r=>r.u));
